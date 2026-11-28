@@ -2,7 +2,7 @@
 
 Search any GitHub username and browse their public repositories without signing in.
 
-**Live demo:** YOUR-LIVE-URL
+**Live demo:** https://gh-profile-finder-psi.vercel.app
 
 ## Features
 
