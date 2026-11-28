@@ -14,3 +14,18 @@ export interface GitHubUser {
   following: number;
   created_at: string;
 }
+
+export interface Repo {
+  id: number;
+  name: string;
+  full_name: string;
+  html_url: string;
+  description: string | null;
+  language: string | null;
+  topics?: string[];
+  stargazers_count: number;
+  forks_count: number;
+  fork: boolean;
+  archived: boolean;
+  updated_at: string;
+}

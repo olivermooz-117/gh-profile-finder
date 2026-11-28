@@ -5,6 +5,7 @@ import SearchBar from "@/components/SearchBar";
 import ProfileHeader from "@/components/ProfileHeader";
 import StatsBar from "@/components/StatsBar";
 import ProfileMeta from "@/components/ProfileMeta";
+import RepoList from "@/components/RepoList";
 import type { GitHubUser } from "@/lib/types";
 
 async function fetchUser(username: string): Promise<GitHubUser> {
@@ -34,6 +35,7 @@ export default function Home() {
           <ProfileHeader user={data} />
           <StatsBar user={data} />
           <ProfileMeta user={data} />
+          <RepoList key={data.login} username={data.login} />
         </>
       )}
     </main>
