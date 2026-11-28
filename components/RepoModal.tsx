@@ -6,17 +6,18 @@ import remarkGfm from "remark-gfm";
 import rehypeSanitize from "rehype-sanitize";
 import type { Repo } from "@/lib/types";
 import { formatNumber } from "@/lib/format";
+import { ApiError, apiFetch } from "@/lib/api";
+import ErrorMessage from "./ErrorMessage";
 
-async function fetchReadme(
-  owner: string,
-  repo: string
-): Promise<{ content: string } | null> {
-  const res = await fetch(
-    `/api/readme/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
-  );
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Could not load README (${res.status})`);
-  return res.json();
+async function fetchReadme(owner: string, repo: string): Promise<{ content: string } | null> {
+  try {
+    return await apiFetch<{ content: string }>(
+      `/api/readme/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
+    );
+  } catch (err) {
+    if (err instanceof ApiError && err.kind === "not-found") return null;
+    throw err;
+  }
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -51,7 +52,7 @@ export default function RepoModal({
 }) {
   const [owner, name] = repo.full_name.split("/");
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["readme", owner, name],
     queryFn: () => fetchReadme(owner, name),
   });
@@ -166,7 +167,7 @@ export default function RepoModal({
 
           <h3 className="mb-2 text-lg font-bold">README</h3>
           {isLoading && <p className="text-gray-500">Loading README...</p>}
-          {error && <p className="text-red-600">{(error as Error).message}</p>}
+          {error && <ErrorMessage error={error} onRetry={() => refetch()} />}
           {data === null && (
             <p className="text-gray-500">This repository has no README.</p>
           )}

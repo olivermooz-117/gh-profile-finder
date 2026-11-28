@@ -1,10 +1,11 @@
 import { gh } from "@/lib/github";
+import { customToken, proxyHeaders } from "@/lib/proxy";
 
 const OWNER_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})$/;
 const REPO_RE = /^[a-zA-Z0-9._-]{1,100}$/;
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ owner: string; repo: string }> }
 ) {
   const { owner, repo } = await params;
@@ -15,15 +16,15 @@ export async function GET(
     repo === "." ||
     repo === ".."
   ) {
-    return Response.json({ message: "Invalid repository" }, { status: 400 });
+    return Response.json(
+      { message: "Invalid repository" },
+      { status: 400, headers: { "Cache-Control": "no-store" } }
+    );
   }
 
-  const res = await gh(`/repos/${owner}/${repo}/readme`);
-
-  const headers: Record<string, string> = {
-    "x-ratelimit-remaining": res.headers.get("x-ratelimit-remaining") ?? "",
-    "x-ratelimit-reset": res.headers.get("x-ratelimit-reset") ?? "",
-  };
+  const token = customToken(req);
+  const res = await gh(`/repos/${owner}/${repo}/readme`, token);
+  const headers = proxyHeaders(res, !!token);
 
   if (!res.ok) {
     return Response.json(
@@ -38,7 +39,6 @@ export async function GET(
     data.encoding === "base64" ? "base64" : "utf-8"
   ).toString("utf-8");
 
-  headers["Cache-Control"] = "s-maxage=300, stale-while-revalidate=600";
   return Response.json(
     { content, name: data.name, html_url: data.html_url },
     { status: 200, headers }

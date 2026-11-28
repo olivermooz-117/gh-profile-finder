@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Repo } from "@/lib/types";
+import { apiFetch } from "@/lib/api";
+import ErrorMessage from "./ErrorMessage";
 import RepoCard from "./RepoCard";
 import RepoModal from "./RepoModal";
 
@@ -28,13 +30,10 @@ const sorters: Record<SortKey, (a: Repo, b: Repo) => number> = {
 
 const langOf = (r: Repo) => r.language ?? "Plain Text / Other";
 
-async function fetchRepos(username: string, page: number): Promise<Repo[]> {
-  const res = await fetch(
+const fetchRepos = (username: string, page: number) =>
+  apiFetch<Repo[]>(
     `/api/github/${encodeURIComponent(username)}/repos?page=${page}`
   );
-  if (!res.ok) throw new Error(`Could not load repositories (${res.status})`);
-  return res.json();
-}
 
 export default function RepoList({ username }: { username: string }) {
   const [sort, setSort] = useState<SortKey>("stars");
@@ -53,6 +52,8 @@ export default function RepoList({ username }: { username: string }) {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
+    refetch,
   } = useInfiniteQuery({
     queryKey: ["repos", username],
     queryFn: ({ pageParam }) => fetchRepos(username, pageParam),
@@ -63,10 +64,13 @@ export default function RepoList({ username }: { username: string }) {
         : undefined,
   });
 
-  // keep fetching until every page is loaded so sort/filter cover all repos
+  // keep fetching until every page is loaded so sort/filter cover all repos;
+  // stop if a page failed (the retry button takes over)
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+      fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   const repos = useMemo(() => data?.pages.flat() ?? [], [data]);
 
@@ -98,9 +102,15 @@ export default function RepoList({ username }: { username: string }) {
   }
 
   if (isLoading) return <p className="text-gray-500">Loading repositories...</p>;
-  if (error) return <p className="text-red-600">{(error as Error).message}</p>;
+  if (repos.length === 0 && error) {
+    return <ErrorMessage error={error} onRetry={() => refetch()} />;
+  }
   if (repos.length === 0) {
-    return <p className="text-gray-500">This user has no public repositories.</p>;
+    return (
+      <div className="w-full rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500">
+        This user has no public repositories yet.
+      </div>
+    );
   }
 
   const loadingMore = hasNextPage || isFetchingNextPage;
@@ -115,6 +125,12 @@ export default function RepoList({ username }: { username: string }) {
         Repositories ({countLabel}
         {loadingMore ? "+" : ""})
       </h2>
+
+      {isFetchNextPageError && (
+        <div className="mb-4">
+          <ErrorMessage error={error} onRetry={() => fetchNextPage()} />
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input

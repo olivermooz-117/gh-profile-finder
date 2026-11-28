@@ -1,30 +1,132 @@
 "use client";
 import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { apiFetch } from "@/lib/api";
+import { useDebounce } from "@/lib/useDebounce";
+
+interface Suggestion {
+  login: string;
+  avatar_url: string;
+}
 
 export default function SearchBar({
+  value,
+  onChange,
   onSearch,
   loading,
 }: {
+  value: string;
+  onChange: (value: string) => void;
   onSearch: (username: string) => void;
   loading?: boolean;
 }) {
-  const [value, setValue] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+
+  const typed = value.trim();
+  const debounced = useDebounce(typed, 300);
+
+  const { data } = useQuery({
+    queryKey: ["suggest", debounced.toLowerCase()],
+    queryFn: () =>
+      apiFetch<{ items: Suggestion[] }>(
+        `/api/search/users?q=${encodeURIComponent(debounced)}`
+      ),
+    enabled: open && debounced.length >= 3,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+  const items = typed.length >= 3 ? (data?.items ?? []) : [];
+  const showList = open && items.length > 0;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const name = value.trim();
-    if (name) onSearch(name);
+    const picked = showList && active >= 0 ? items[active].login : typed;
+    setOpen(false);
+    setActive(-1);
+    if (picked) onSearch(picked);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Escape") {
+      setOpen(false);
+      setActive(-1);
+      return;
+    }
+    if (!showList) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => (i + 1) % items.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => (i <= 0 ? items.length - 1 : i - 1));
+    }
   }
 
   return (
     <form onSubmit={submit} className="flex w-full max-w-xl gap-2">
-      <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder="Enter a GitHub username"
-        aria-label="GitHub username"
-        className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-black outline-none focus:ring-2 focus:ring-blue-500"
-      />
+      <div className="relative flex-1">
+        <input
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value);
+            setOpen(true);
+            setActive(-1);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={onKeyDown}
+          placeholder="Enter a GitHub username"
+          aria-label="GitHub username"
+          role="combobox"
+          aria-expanded={showList}
+          aria-controls="user-suggestions"
+          aria-autocomplete="list"
+          aria-activedescendant={
+            showList && active >= 0 ? `suggestion-${active}` : undefined
+          }
+          autoComplete="off"
+          className="w-full rounded-lg border border-gray-300 px-4 py-2 text-black outline-none focus:ring-2 focus:ring-blue-500"
+        />
+
+        {showList && (
+          <ul
+            id="user-suggestions"
+            role="listbox"
+            className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg"
+          >
+            {items.map((s, i) => (
+              <li
+                key={s.login}
+                id={`suggestion-${i}`}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setOpen(false);
+                  setActive(-1);
+                  onSearch(s.login);
+                }}
+                className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-black ${
+                  i === active ? "bg-blue-50" : "hover:bg-gray-50"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`${s.avatar_url}&s=48`}
+                  alt=""
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-full"
+                />
+                {s.login}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       <button
         type="submit"
         disabled={loading}
