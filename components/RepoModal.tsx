@@ -36,7 +36,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={copy}
-      className="shrink-0 rounded-md border border-gray-300 px-2 py-1 text-xs hover:bg-gray-50"
+      className="shrink-0 rounded-md border border-gray-300 px-2 py-1 text-xs hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800"
     >
       {copied ? "Copied" : "Copy"}
     </button>
@@ -91,12 +91,12 @@ export default function RepoModal({
         aria-modal="true"
         aria-label={`${repo.name} details`}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white text-gray-900 shadow-xl"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white text-gray-900 shadow-xl dark:bg-gray-900 dark:text-gray-100"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-gray-200 p-5">
+        <div className="flex items-start justify-between gap-3 border-b border-gray-200 p-5 dark:border-gray-700">
           <div className="min-w-0">
             <h2 className="break-all text-xl font-bold">{repo.full_name}</h2>
-            <p className="mt-1 text-sm text-gray-600">
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
               {repo.description ?? "No description provided"}
             </p>
           </div>
@@ -104,7 +104,7 @@ export default function RepoModal({
             autoFocus
             onClick={onClose}
             aria-label="Close"
-            className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+            className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800"
           >
             ✕
           </button>
@@ -113,15 +113,15 @@ export default function RepoModal({
         <div className="overflow-y-auto p-5">
           <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
             <div>
-              <dt className="text-gray-500">License</dt>
+              <dt className="text-gray-500 dark:text-gray-400">License</dt>
               <dd className="font-medium">{repo.license?.name ?? "No license"}</dd>
             </div>
             <div>
-              <dt className="text-gray-500">Open issues</dt>
+              <dt className="text-gray-500 dark:text-gray-400">Open issues</dt>
               <dd className="font-medium">{formatNumber(repo.open_issues_count)}</dd>
             </div>
             <div>
-              <dt className="text-gray-500">Language</dt>
+              <dt className="text-gray-500 dark:text-gray-400">Language</dt>
               <dd className="font-medium">{repo.language ?? "Plain Text / Other"}</dd>
             </div>
           </dl>
@@ -131,7 +131,7 @@ export default function RepoModal({
               {(repo.topics ?? []).map((t) => (
                 <span
                   key={t}
-                  className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700"
+                  className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
                 >
                   {t}
                 </span>
@@ -145,8 +145,8 @@ export default function RepoModal({
               { label: "SSH", url: repo.ssh_url },
             ].map((c) => (
               <div key={c.label} className="flex items-center gap-2">
-                <span className="w-12 shrink-0 text-gray-500">{c.label}</span>
-                <code className="min-w-0 flex-1 truncate rounded bg-gray-100 px-2 py-1">
+                <span className="w-12 shrink-0 text-gray-500 dark:text-gray-400">{c.label}</span>
+                <code className="min-w-0 flex-1 truncate rounded bg-gray-100 px-2 py-1 dark:bg-gray-800">
                   {c.url}
                 </code>
                 <CopyButton text={c.url} />
@@ -163,13 +163,13 @@ export default function RepoModal({
             Open on GitHub →
           </a>
 
-          <hr className="my-5 border-gray-200" />
+          <hr className="my-5 border-gray-200 dark:border-gray-700" />
 
           <h3 className="mb-2 text-lg font-bold">README</h3>
-          {isLoading && <p className="text-gray-500">Loading README...</p>}
+          {isLoading && <p className="text-gray-500 dark:text-gray-400">Loading README...</p>}
           {error && <ErrorMessage error={error} onRetry={() => refetch()} />}
           {data === null && (
-            <p className="text-gray-500">This repository has no README.</p>
+            <p className="text-gray-500 dark:text-gray-400">This repository has no README.</p>
           )}
           {data && (
             <div className="readme">

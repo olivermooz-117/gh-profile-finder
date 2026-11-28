@@ -22,13 +22,15 @@ export function proxyHeaders(
     const value = res.headers.get(name);
     if (value) headers.set(name, value);
   }
-  headers.set(
-    "Cache-Control",
-    !res.ok
-      ? "no-store"
-      : custom
-        ? "private, no-store"
-        : "s-maxage=300, stale-while-revalidate=600"
-  );
+  if (!headers.has("Cache-Control")) {
+    headers.set(
+      "Cache-Control",
+      !res.ok
+        ? "no-store"
+        : custom
+          ? "private, no-store"
+          : "s-maxage=300, stale-while-revalidate=600"
+    );
+  }
   return headers;
 }

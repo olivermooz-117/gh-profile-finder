@@ -4,7 +4,7 @@ import { formatDate, withProtocol } from "@/lib/format";
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <li className="flex gap-3 py-2">
-      <span className="w-24 shrink-0 text-gray-500">{label}</span>
+      <span className="w-24 shrink-0 text-gray-500 dark:text-gray-400">{label}</span>
       <span className="min-w-0 break-words">{children}</span>
     </li>
   );
@@ -14,8 +14,8 @@ export default function ProfileMeta({ user }: { user: GitHubUser }) {
   const blog = user.blog?.trim();
 
   return (
-    <section className="w-full rounded-xl border border-gray-200 px-6 py-2">
-      <ul className="divide-y divide-gray-100">
+    <section className="w-full rounded-xl border border-gray-200 bg-white px-6 py-2 dark:border-gray-700 dark:bg-gray-900">
+      <ul className="divide-y divide-gray-100 dark:divide-gray-800">
         {user.company && <Row label="Company">{user.company}</Row>}
         {user.location && <Row label="Location">{user.location}</Row>}
         {blog && (

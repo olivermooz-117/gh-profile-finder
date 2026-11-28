@@ -87,14 +87,14 @@ export default function SearchBar({
             showList && active >= 0 ? `suggestion-${active}` : undefined
           }
           autoComplete="off"
-          className="w-full rounded-lg border border-gray-300 px-4 py-2 text-black outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-black outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
         />
 
         {showList && (
           <ul
             id="user-suggestions"
             role="listbox"
-            className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg"
+            className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
           >
             {items.map((s, i) => (
               <li
@@ -108,8 +108,10 @@ export default function SearchBar({
                   setActive(-1);
                   onSearch(s.login);
                 }}
-                className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-black ${
-                  i === active ? "bg-blue-50" : "hover:bg-gray-50"
+                className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-black dark:text-white ${
+                  i === active
+                    ? "bg-blue-50 dark:bg-blue-900/40"
+                    : "hover:bg-gray-50 dark:hover:bg-gray-800"
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}

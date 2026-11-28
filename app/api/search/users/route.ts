@@ -1,5 +1,5 @@
 import { gh } from "@/lib/github";
-import { customToken } from "@/lib/proxy";
+import { customToken, proxyHeaders } from "@/lib/proxy";
 
 export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim();
@@ -32,11 +32,16 @@ export async function GET(req: Request) {
   return Response.json(
     { items },
     {
-      headers: {
-        "Cache-Control": token
-          ? "private, no-store"
-          : "s-maxage=60, stale-while-revalidate=120",
-      },
+      headers: proxyHeaders(
+        res,
+        !!token,
+        token
+          ? {}
+          : {
+              "Cache-Control":
+                "s-maxage=60, stale-while-revalidate=120",
+            }
+      ),
     }
   );
 }

@@ -14,10 +14,10 @@ export default function StatsBar({ user }: { user: GitHubUser }) {
       {stats.map((s) => (
         <div
           key={s.label}
-          className="rounded-xl border border-gray-200 p-4 text-center"
+          className="rounded-xl border border-gray-200 bg-white p-4 text-center dark:border-gray-700 dark:bg-gray-900"
         >
           <div className="text-2xl font-bold">{formatNumber(s.value)}</div>
-          <div className="text-sm text-gray-500">{s.label}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400">{s.label}</div>
         </div>
       ))}
     </section>
