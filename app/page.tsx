@@ -2,8 +2,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import SearchBar from "@/components/SearchBar";
+import ProfileHeader from "@/components/ProfileHeader";
+import StatsBar from "@/components/StatsBar";
+import ProfileMeta from "@/components/ProfileMeta";
+import type { GitHubUser } from "@/lib/types";
 
-async function fetchUser(username: string) {
+async function fetchUser(username: string): Promise<GitHubUser> {
   const res = await fetch(`/api/github/${encodeURIComponent(username)}`);
   if (res.status === 404) throw new Error("User not found");
   if (!res.ok) throw new Error(`Request failed (${res.status})`);
@@ -26,9 +30,11 @@ export default function Home() {
 
       {error && <p className="text-red-600">{(error as Error).message}</p>}
       {data && (
-        <p>
-          Found <strong>{data.name ?? data.login}</strong> (@{data.login})
-        </p>
+        <>
+          <ProfileHeader user={data} />
+          <StatsBar user={data} />
+          <ProfileMeta user={data} />
+        </>
       )}
     </main>
   );

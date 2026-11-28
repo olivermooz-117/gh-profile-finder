@@ -14,13 +14,14 @@ export async function GET(
 
   const res = await gh(`/users/${username}`);
 
-  return new Response(res.body, {
-    status: res.status,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "s-maxage=300, stale-while-revalidate=600",
-      "x-ratelimit-remaining": res.headers.get("x-ratelimit-remaining") ?? "",
-      "x-ratelimit-reset": res.headers.get("x-ratelimit-reset") ?? "",
-    },
-  });
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "x-ratelimit-remaining": res.headers.get("x-ratelimit-remaining") ?? "",
+    "x-ratelimit-reset": res.headers.get("x-ratelimit-reset") ?? "",
+  };
+  if (res.ok) {
+    headers["Cache-Control"] = "s-maxage=300, stale-while-revalidate=600";
+  }
+
+  return new Response(res.body, { status: res.status, headers });
 }
