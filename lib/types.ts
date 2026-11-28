@@ -20,9 +20,13 @@ export interface Repo {
   name: string;
   full_name: string;
   html_url: string;
+  clone_url: string;
+  ssh_url: string;
   description: string | null;
   language: string | null;
   topics?: string[];
+  license: { name: string; spdx_id: string | null } | null;
+  open_issues_count: number;
   stargazers_count: number;
   forks_count: number;
   fork: boolean;

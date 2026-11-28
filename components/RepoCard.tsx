@@ -1,7 +1,13 @@
 import type { Repo } from "@/lib/types";
 import { formatNumber, timeAgo } from "@/lib/format";
 
-export default function RepoCard({ repo }: { repo: Repo }) {
+export default function RepoCard({
+  repo,
+  onOpen,
+}: {
+  repo: Repo;
+  onOpen: (repo: Repo) => void;
+}) {
   const topics = (repo.topics ?? []).slice(0, 5);
 
   return (
@@ -25,6 +31,12 @@ export default function RepoCard({ repo }: { repo: Repo }) {
             Archived
           </span>
         )}
+        <button
+          onClick={() => onOpen(repo)}
+          className="ml-auto rounded-lg border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+        >
+          Details
+        </button>
       </div>
 
       <p className="mt-1 text-sm text-gray-700">

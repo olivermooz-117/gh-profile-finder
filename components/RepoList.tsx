@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Repo } from "@/lib/types";
 import RepoCard from "./RepoCard";
+import RepoModal from "./RepoModal";
 
 const PER_PAGE = 100;
 const MAX_PAGES = 10;
@@ -25,6 +26,8 @@ const sorters: Record<SortKey, (a: Repo, b: Repo) => number> = {
     a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
 };
 
+const langOf = (r: Repo) => r.language ?? "Plain Text / Other";
+
 async function fetchRepos(username: string, page: number): Promise<Repo[]> {
   const res = await fetch(
     `/api/github/${encodeURIComponent(username)}/repos?page=${page}`
@@ -35,7 +38,13 @@ async function fetchRepos(username: string, page: number): Promise<Repo[]> {
 
 export default function RepoList({ username }: { username: string }) {
   const [sort, setSort] = useState<SortKey>("stars");
+  const [keyword, setKeyword] = useState("");
+  const [language, setLanguage] = useState("all");
+  const [showForks, setShowForks] = useState(true);
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [selected, setSelected] = useState<Repo | null>(null);
+
+  const closeModal = useCallback(() => setSelected(null), []);
 
   const {
     data,
@@ -54,13 +63,39 @@ export default function RepoList({ username }: { username: string }) {
         : undefined,
   });
 
-  // keep fetching until every page is loaded so sorting covers all repos
+  // keep fetching until every page is loaded so sort/filter cover all repos
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const repos = useMemo(() => data?.pages.flat() ?? [], [data]);
-  const sorted = useMemo(() => [...repos].sort(sorters[sort]), [repos, sort]);
+
+  const languages = useMemo(
+    () => [...new Set(repos.map(langOf))].sort((a, b) => a.localeCompare(b)),
+    [repos]
+  );
+
+  const sorted = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    return repos
+      .filter(
+        (r) =>
+          (showForks || !r.fork) &&
+          (language === "all" || langOf(r) === language) &&
+          (!q ||
+            r.name.toLowerCase().includes(q) ||
+            (r.description ?? "").toLowerCase().includes(q) ||
+            (r.topics ?? []).some((t) => t.toLowerCase().includes(q)))
+      )
+      .sort(sorters[sort]);
+  }, [repos, keyword, language, showForks, sort]);
+
+  function clearFilters() {
+    setKeyword("");
+    setLanguage("all");
+    setShowForks(true);
+    setVisible(PAGE_SIZE);
+  }
 
   if (isLoading) return <p className="text-gray-500">Loading repositories...</p>;
   if (error) return <p className="text-red-600">{(error as Error).message}</p>;
@@ -68,37 +103,101 @@ export default function RepoList({ username }: { username: string }) {
     return <p className="text-gray-500">This user has no public repositories.</p>;
   }
 
+  const loadingMore = hasNextPage || isFetchingNextPage;
+  const countLabel =
+    sorted.length === repos.length
+      ? `${sorted.length}`
+      : `${sorted.length} of ${repos.length}`;
+
   return (
     <section className="w-full">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">
-          Repositories ({sorted.length}
-          {hasNextPage || isFetchingNextPage ? "+" : ""})
-        </h2>
+      <h2 className="mb-3 text-xl font-bold">
+        Repositories ({countLabel}
+        {loadingMore ? "+" : ""})
+      </h2>
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <input
+          value={keyword}
+          onChange={(e) => {
+            setKeyword(e.target.value);
+            setVisible(PAGE_SIZE);
+          }}
+          placeholder="Filter by keyword"
+          aria-label="Filter repositories by keyword"
+          className="min-w-[10rem] flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-black outline-none focus:ring-2 focus:ring-blue-500"
+        />
+
+        <select
+          value={language}
+          onChange={(e) => {
+            setLanguage(e.target.value);
+            setVisible(PAGE_SIZE);
+          }}
+          aria-label="Filter by language"
+          className="rounded-lg border border-gray-300 px-3 py-1.5 text-black"
+        >
+          <option value="all">All languages</option>
+          {languages.map((l) => (
+            <option key={l} value={l}>
+              {l}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={sort}
+          onChange={(e) => {
+            setSort(e.target.value as SortKey);
+            setVisible(PAGE_SIZE);
+          }}
+          aria-label="Sort repositories"
+          className="rounded-lg border border-gray-300 px-3 py-1.5 text-black"
+        >
+          {SORT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+
         <label className="flex items-center gap-2 text-sm text-gray-600">
-          Sort by
-          <select
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value as SortKey);
+          Show forks
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showForks}
+            onClick={() => {
+              setShowForks((v) => !v);
               setVisible(PAGE_SIZE);
             }}
-            className="rounded-lg border border-gray-300 px-3 py-1.5 text-black"
+            className={`relative h-6 w-11 rounded-full transition-colors ${
+              showForks ? "bg-blue-600" : "bg-gray-300"
+            }`}
           >
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+            <span
+              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+                showForks ? "translate-x-5" : ""
+              }`}
+            />
+          </button>
         </label>
       </div>
 
-      <ul className="flex flex-col gap-3">
-        {sorted.slice(0, visible).map((repo) => (
-          <RepoCard key={repo.id} repo={repo} />
-        ))}
-      </ul>
+      {sorted.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500">
+          No repositories match your filters.{" "}
+          <button onClick={clearFilters} className="text-blue-600 hover:underline">
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {sorted.slice(0, visible).map((repo) => (
+            <RepoCard key={repo.id} repo={repo} onOpen={setSelected} />
+          ))}
+        </ul>
+      )}
 
       {visible < sorted.length && (
         <button
@@ -108,6 +207,8 @@ export default function RepoList({ username }: { username: string }) {
           Show more ({sorted.length - visible} remaining)
         </button>
       )}
+
+      {selected && <RepoModal repo={selected} onClose={closeModal} />}
     </section>
   );
 }
