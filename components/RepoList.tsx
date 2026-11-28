@@ -40,6 +40,7 @@ export default function RepoList({ username }: { username: string }) {
   const [keyword, setKeyword] = useState("");
   const [language, setLanguage] = useState("all");
   const [showForks, setShowForks] = useState(true);
+  const [showArchived, setShowArchived] = useState(true);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Repo | null>(null);
 
@@ -64,8 +65,6 @@ export default function RepoList({ username }: { username: string }) {
         : undefined,
   });
 
-  // keep fetching until every page is loaded so sort/filter cover all repos;
-  // stop if a page failed (the retry button takes over)
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
       fetchNextPage();
@@ -85,6 +84,7 @@ export default function RepoList({ username }: { username: string }) {
       .filter(
         (r) =>
           (showForks || !r.fork) &&
+          (showArchived || !r.archived) &&
           (language === "all" || langOf(r) === language) &&
           (!q ||
             r.name.toLowerCase().includes(q) ||
@@ -92,12 +92,13 @@ export default function RepoList({ username }: { username: string }) {
             (r.topics ?? []).some((t) => t.toLowerCase().includes(q)))
       )
       .sort(sorters[sort]);
-  }, [repos, keyword, language, showForks, sort]);
+  }, [repos, keyword, language, showForks, showArchived, sort]);
 
   function clearFilters() {
     setKeyword("");
     setLanguage("all");
     setShowForks(true);
+    setShowArchived(true);
     setVisible(PAGE_SIZE);
   }
 
@@ -107,7 +108,7 @@ export default function RepoList({ username }: { username: string }) {
   }
   if (repos.length === 0) {
     return (
-      <div className="w-full rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500">
+      <div className="w-full rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-gray-600">
         This user has no public repositories yet.
       </div>
     );
@@ -141,7 +142,7 @@ export default function RepoList({ username }: { username: string }) {
           }}
           placeholder="Filter by keyword"
           aria-label="Filter repositories by keyword"
-          className="min-w-[10rem] flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-black outline-none focus:ring-2 focus:ring-blue-500"
+          className="min-w-[10rem] flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-black outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
         />
 
         <select
@@ -151,7 +152,7 @@ export default function RepoList({ username }: { username: string }) {
             setVisible(PAGE_SIZE);
           }}
           aria-label="Filter by language"
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-black"
+          className="rounded-lg border border-gray-300 px-3 py-1.5 text-black dark:border-gray-600 dark:bg-gray-900 dark:text-white"
         >
           <option value="all">All languages</option>
           {languages.map((l) => (
@@ -168,7 +169,7 @@ export default function RepoList({ username }: { username: string }) {
             setVisible(PAGE_SIZE);
           }}
           aria-label="Sort repositories"
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-black"
+          className="rounded-lg border border-gray-300 px-3 py-1.5 text-black dark:border-gray-600 dark:bg-gray-900 dark:text-white"
         >
           {SORT_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -177,7 +178,7 @@ export default function RepoList({ username }: { username: string }) {
           ))}
         </select>
 
-        <label className="flex items-center gap-2 text-sm text-gray-600">
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
           Show forks
           <button
             type="button"
@@ -188,7 +189,7 @@ export default function RepoList({ username }: { username: string }) {
               setVisible(PAGE_SIZE);
             }}
             className={`relative h-6 w-11 rounded-full transition-colors ${
-              showForks ? "bg-blue-600" : "bg-gray-300"
+              showForks ? "bg-blue-600" : "bg-gray-300 dark:bg-gray-600"
             }`}
           >
             <span
@@ -198,10 +199,32 @@ export default function RepoList({ username }: { username: string }) {
             />
           </button>
         </label>
+
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+          Show archived
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showArchived}
+            onClick={() => {
+              setShowArchived((v) => !v);
+              setVisible(PAGE_SIZE);
+            }}
+            className={`relative h-6 w-11 rounded-full transition-colors ${
+              showArchived ? "bg-blue-600" : "bg-gray-300 dark:bg-gray-600"
+            }`}
+          >
+            <span
+              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+                showArchived ? "translate-x-5" : ""
+              }`}
+            />
+          </button>
+        </label>
       </div>
 
       {sorted.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500">
+        <div className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-gray-600">
           No repositories match your filters.{" "}
           <button onClick={clearFilters} className="text-blue-600 hover:underline">
             Clear filters
@@ -218,7 +241,7 @@ export default function RepoList({ username }: { username: string }) {
       {visible < sorted.length && (
         <button
           onClick={() => setVisible((v) => v + PAGE_SIZE)}
-          className="mt-4 w-full rounded-lg border border-gray-300 py-2 font-medium hover:bg-gray-50"
+          className="mt-4 w-full rounded-lg border border-gray-300 py-2 font-medium hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800"
         >
           Show more ({sorted.length - visible} remaining)
         </button>
