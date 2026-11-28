@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GitHub Profile Finder
 
-## Getting Started
+Search any GitHub username and browse their public repositories without signing in.
 
-First, run the development server:
+**Live demo:** YOUR-LIVE-URL
+
+## Features
+
+- Username search with debounced autocomplete and recent-search history
+- Profile header, stats bar and contact/metadata (null fields hidden cleanly)
+- Repository explorer: sort (stars, forks, updated, name), keyword and language filters, fork toggle
+- Repo details modal with license, issues, topics, clone URLs and a sanitized Markdown README preview
+- Live API quota indicator with reset countdown
+- Friendly 404, empty, timeout and rate-limit states
+- Optional personal access token, kept in the browser tab only
+
+## Stack
+
+Next.js (App Router), TypeScript, Tailwind CSS, TanStack Query, deployed on Vercel.
+GitHub requests go through serverless API routes so the server token never reaches the browser.
+
+## Run locally
 
 ```bash
+npm install
+echo "GITHUB_TOKEN=your_fine_grained_token" > .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create a fine-grained token with **Public repositories (read-only)** at
+https://github.com/settings/personal-access-tokens/new
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Name | Purpose |
+| --- | --- |
+| `GITHUB_TOKEN` | Server-side token that raises the GitHub API limit from 60 to 5,000 requests/hour |
