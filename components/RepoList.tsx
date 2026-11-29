@@ -96,6 +96,21 @@ export default function RepoList({ username }: { username: string }) {
     setVisible(PAGE_SIZE);
   }
 
+  async function loadNextPage() {
+    const result = await fetchNextPage();
+
+    if (result.isError || !result.data) return;
+
+    const loadedCount = result.data.pages.reduce(
+      (total, page) => total + page.length,
+      0
+    );
+
+    setVisible((current) =>
+      Math.min(current + PER_PAGE, loadedCount)
+    );
+  }
+
   if (isLoading) return <p className="text-gray-500">Loading repositories...</p>;
   if (repos.length === 0 && error) {
     return <ErrorMessage error={error} onRetry={() => refetch()} />;
@@ -245,13 +260,7 @@ export default function RepoList({ username }: { username: string }) {
       {hasNextPage && (
         <button
           type="button"
-          onClick={() => {
-            void fetchNextPage().then((result) => {
-              if (!result.isError) {
-                setVisible((v) => v + PAGE_SIZE);
-              }
-            });
-          }}
+          onClick={() => void loadNextPage()}
           disabled={isFetchingNextPage}
           className="mt-3 w-full rounded-lg bg-blue-600 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
