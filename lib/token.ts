@@ -11,14 +11,16 @@ export function getToken(): string | null {
   }
 }
 
-export function setToken(token: string | null) {
+export function setToken(token: string | null): boolean {
   try {
     if (token) sessionStorage.setItem(KEY, token);
     else sessionStorage.removeItem(KEY);
   } catch {
-    /* storage unavailable */
+    return false;
   }
+
   listeners.forEach((l) => l());
+  return true;
 }
 
 function subscribe(cb: () => void) {

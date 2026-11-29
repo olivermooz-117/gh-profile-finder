@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Repo } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
@@ -64,12 +64,6 @@ export default function RepoList({ username }: { username: string }) {
         ? pages.length + 1
         : undefined,
   });
-
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
-      fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   const repos = useMemo(() => data?.pages.flat() ?? [], [data]);
 
@@ -240,11 +234,38 @@ export default function RepoList({ username }: { username: string }) {
 
       {visible < sorted.length && (
         <button
+          type="button"
           onClick={() => setVisible((v) => v + PAGE_SIZE)}
           className="mt-4 w-full rounded-lg border border-gray-300 py-2 font-medium hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800"
         >
           Show more ({sorted.length - visible} remaining)
         </button>
+      )}
+
+      {hasNextPage && (
+        <button
+          type="button"
+          onClick={() => {
+            void fetchNextPage().then((result) => {
+              if (!result.isError) {
+                setVisible((v) => v + PAGE_SIZE);
+              }
+            });
+          }}
+          disabled={isFetchingNextPage}
+          className="mt-3 w-full rounded-lg bg-blue-600 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isFetchingNextPage
+            ? "Loading next page..."
+            : "Load next 100 repositories"}
+        </button>
+      )}
+
+      {!hasNextPage && repos.length >= PER_PAGE * MAX_PAGES && (
+        <p className="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">
+          This view is limited to the first{" "}
+          {(PER_PAGE * MAX_PAGES).toLocaleString()} repositories.
+        </p>
       )}
 
       {selected && <RepoModal repo={selected} onClose={closeModal} />}
