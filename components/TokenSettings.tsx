@@ -23,8 +23,15 @@ export default function TokenSettings() {
       return;
     }
 
+    if (!setToken(t)) {
+      setMessage({
+        ok: false,
+        text: "Your browser blocked session storage. Enable site storage and try again.",
+      });
+      return;
+    }
+
     setBusy(true);
-    setToken(t);
     clearRateLimit();
     try {
       await apiFetch("/api/rate-limit");

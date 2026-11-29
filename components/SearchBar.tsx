@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { useDebounce } from "@/lib/useDebounce";
 
@@ -26,7 +26,7 @@ export default function SearchBar({
   const typed = value.trim();
   const debounced = useDebounce(typed, 300);
 
-  const { data } = useQuery({
+  const { data, isFetching, isError } = useQuery({
     queryKey: ["suggest", debounced.toLowerCase()],
     queryFn: () =>
       apiFetch<{ items: Suggestion[] }>(
@@ -34,10 +34,13 @@ export default function SearchBar({
       ),
     enabled: open && debounced.length >= 3,
     staleTime: 60_000,
-    placeholderData: keepPreviousData,
   });
 
-  const items = typed.length >= 3 ? (data?.items ?? []) : [];
+  const items =
+    typed.length >= 3 && typed === debounced && !isFetching && !isError
+      ? (data?.items ?? [])
+      : [];
+
   const showList = open && items.length > 0;
 
   function submit(e: React.FormEvent) {
@@ -127,6 +130,39 @@ export default function SearchBar({
             ))}
           </ul>
         )}
+
+        {open && typed.length >= 3 && typed === debounced && isFetching && (
+          <p
+            role="status"
+            className="absolute left-0 right-0 top-full z-20 mt-1 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-500 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+          >
+            Searching GitHub users...
+          </p>
+        )}
+
+        {open && typed.length >= 3 && typed === debounced && isError && (
+          <p
+            role="status"
+            className="absolute left-0 right-0 top-full z-20 mt-1 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-500 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+          >
+            Suggestions are unavailable. You can still press Enter to search.
+          </p>
+        )}
+
+        {open &&
+          typed.length >= 3 &&
+          typed === debounced &&
+          !isFetching &&
+          !isError &&
+          data &&
+          items.length === 0 && (
+            <p
+              role="status"
+              className="absolute left-0 right-0 top-full z-20 mt-1 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-500 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+            >
+              No matching users found.
+            </p>
+          )}
       </div>
 
       <button
