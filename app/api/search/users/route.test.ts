@@ -23,7 +23,7 @@ describe("GET /api/search/users", () => {
     expect(gh).not.toHaveBeenCalled();
   });
 
-  it("returns suggestions and proxies cache and rate-limit headers", async () => {
+  it("returns suggestions with a short edge cache and no search-quota headers", async () => {
     gh.mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -51,6 +51,6 @@ describe("GET /api/search/users", () => {
     expect(response.headers.get("Cache-Control")).toBe(
       "s-maxage=60, stale-while-revalidate=120"
     );
-    expect(response.headers.get("x-ratelimit-remaining")).toBe("9");
+    expect(response.headers.get("x-ratelimit-remaining")).toBeNull();
   });
 });

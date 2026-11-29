@@ -1,5 +1,5 @@
 import { gh } from "@/lib/github";
-import { customToken, proxyHeaders } from "@/lib/proxy";
+import { customToken } from "@/lib/proxy";
 
 export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim();
@@ -29,19 +29,16 @@ export async function GET(req: Request) {
     })
   );
 
+  // The search API has its own small quota, so its X-RateLimit headers are
+  // deliberately NOT forwarded (the quota indicator tracks the core limit).
   return Response.json(
     { items },
     {
-      headers: proxyHeaders(
-        res,
-        !!token,
-        token
-          ? {}
-          : {
-              "Cache-Control":
-                "s-maxage=60, stale-while-revalidate=120",
-            }
-      ),
+      headers: {
+        "Cache-Control": token
+          ? "private, no-store"
+          : "s-maxage=60, stale-while-revalidate=120",
+      },
     }
   );
 }

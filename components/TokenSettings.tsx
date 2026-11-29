@@ -70,8 +70,8 @@ export default function TokenSettings() {
       </button>
 
       {open && (
-        <div className="w-full rounded-xl border border-gray-200 p-4">
-          <p className="text-gray-600">
+        <div className="w-full rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+          <p className="text-gray-600 dark:text-gray-400">
             Optional. Raises GitHub&apos;s limit from 60 to 5,000 requests/hour. It
             is kept in this browser tab only and cleared when you close it. Use a{" "}
             <a
@@ -95,7 +95,7 @@ export default function TokenSettings() {
               autoComplete="off"
               spellCheck={false}
               aria-label="GitHub personal access token"
-              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-black outline-none focus:ring-2 focus:ring-blue-500"
+              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-black outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
             />
             <button
               type="submit"
@@ -108,7 +108,7 @@ export default function TokenSettings() {
               <button
                 type="button"
                 onClick={remove}
-                className="rounded-lg border border-gray-300 px-4 py-1.5 hover:bg-gray-50"
+                className="rounded-lg border border-gray-300 px-4 py-1.5 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800"
               >
                 Remove
               </button>
@@ -116,7 +116,7 @@ export default function TokenSettings() {
           </form>
 
           {message && (
-            <p className={`mt-2 ${message.ok ? "text-green-700" : "text-red-600"}`}>
+            <p className={`mt-2 ${message.ok ? "text-green-700 dark:text-green-400" : "text-red-600"}`}>
               {message.text}
             </p>
           )}
